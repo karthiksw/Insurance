@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>pl.altkom.asc.lab.micronaut.poc</groupId>
+    <artifactId>micronaut-microservices-poc</artifactId>
+    <version>1.0</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+
+        <logback.version>1.2.13</logback.version>
+        <jackson.version>2.13.6</jackson.version>
+        <snakeyaml.version>1.33</snakeyaml.version>
+        <jdk.version>1.8</jdk.version>
+    </properties>
+
+    <modules>
+        <!-- API Modules -->
+        <module>command-bus-api</module>
+        <module>command-bus</module>
+        <module>payment-service-api</module>
+        <module>policy-service-api</module>
+        <module>policy-search-service-api</module>
+        <module>pricing-service-api</module>
+        <module>product-service-api</module>
+        <module>documents-service-api</module>
+        <module>dashboard-service-api</module>
+        
+        <!-- Service Modules -->
+        <module>agent-portal-gateway</module>
+        <module>auth-service</module>
+        <module>chat-service</module>
+        <module>dashboard-service</module>
+        <module>documents-service</module>
+        <module>payment-service</module>
+        <module>policy-service</module>
+        <module>policy-search-service</module>
+        <module>pricing-service</module>
+        <module>product-service</module>
+    </modules>
+
+    <profiles>
+        <profile>
+            <id>agentic-ai-thin-jar</id>
+            <modules>
+                <module>thin-jar-aggregator</module>
+            </modules>
+        </profile>
+    </profiles>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.7.0</version>
+                    <configuration>
+                        <source>${jdk.version}</source>
+                        <target>${jdk.version}</target>
+                        <compilerArgs>
+                            <arg>-parameters</arg>
+                        </compilerArgs>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-assembly-plugin</artifactId>
+                    <version>3.3.0</version>
+                    <configuration>
+                        <descriptors>
+                            <descriptor>src/assembly/thin-jar.xml</descriptor>
+                        </descriptors>
+                        <finalName>aggregated-thin-jar</finalName>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>single</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>

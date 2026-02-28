@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: product-service
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_HOST:mongo}:27017/products-demo
+      database: products-demo
+
+server:
+  port: ${SERVER_PORT:8082}
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+    enabled: false
+  instance:
+    preferIpAddress: true
+    leaseRenewalIntervalInSeconds: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    pl.altkom.asc.lab: DEBUG
+    org.springframework: INFO
+    org.mongodb: INFO
+
+# Zipkin tracing
+spring.zipkin:
+  base-url: http://localhost:9411
+  enabled: true
+spring.sleuth:
+  sampler:
+    probability: 1.0
+
+# Made with Bob

@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: auth-service
+  cloud:
+    compatibility-verifier:
+      enabled: false
+  zipkin:
+    base-url: http://localhost:9411
+    enabled: false
+  sleuth:
+    sampler:
+      probability: 0.1
+
+server:
+  port: 8083
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+# Eureka - enabled to connect to Eureka server
+eureka:
+  client:
+    enabled: true
+    registerWithEureka: true
+    fetchRegistry: true
+    serviceUrl:
+      defaultZone: http://discovery-server:8761/eureka/
+    failFastOnNonSecurePort: false
+    healthcheck:
+      enabled: true
+  instance:
+    preferIpAddress: true
+    leaseRenewalIntervalInSeconds: 10
+    leaseExpirationDurationInSeconds: 30
+    instanceId: ${spring.application.name}:${server.port}
+
+security:
+  jwt:
+    secret: pleaseChangeThisSecretForANewOneThisIsAVeryLongSecretKeyForHS512Algorithm
+    issuer: auth-service
+    expiration: 86400
+
+logging:
+  level:
+    root: INFO
+    pl.altkom.asc.lab: DEBUG
+    org.springframework: INFO
+    org.springframework.security: DEBUG
+    com.netflix.discovery: WARN
+    org.springframework.cloud: WARN

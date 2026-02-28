@@ -1,0 +1,23 @@
+{
+  "productCode": "TRI",
+  "policyFrom": "2026-02-01",
+  "policyTo": "2026-02-15",
+  "selectedCovers": ["C1", "C2", "C3"],
+  "answers": [
+    {
+      "type": "choice",
+      "questionCode": "DESTINATION",
+      "answer": "EUR"
+    },
+    {
+      "type": "numeric",
+      "questionCode": "NUM_OF_ADULTS",
+      "answer": "2"
+    },
+    {
+      "type": "numeric",
+      "questionCode": "NUM_OF_CHILDREN",
+      "answer": "1"
+    }
+  ]
+}

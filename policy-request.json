@@ -1,0 +1,17 @@
+{
+  "offerNumber": "e8e6d5e9-ac53-42d5-b920-688db6246bda",
+  "purchaseDate": "2026-01-31",
+  "policyStartDate": "2026-02-01",
+  "policyEndDate": "2026-02-15",
+  "policyHolder": {
+    "firstName": "John",
+    "lastName": "Doe",
+    "taxId": "123456789",
+    "address": {
+      "country": "USA",
+      "zipCode": "12345",
+      "city": "New York",
+      "street": "Main St"
+    }
+  }
+}

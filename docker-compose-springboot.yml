@@ -1,0 +1,411 @@
+version: '3.8'
+
+services:
+  # Infrastructure Services (Keep existing)
+  jsreport:
+    image: docker.io/jsreport/jsreport
+    container_name: jsreport
+    hostname: jsreport
+    ports:
+      - "5488:5488"
+    networks:
+      - scripts_microservices-network
+
+  zipkin:
+    image: docker.io/openzipkin/zipkin
+    container_name: zipkin
+    hostname: zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - scripts_microservices-network
+
+  mongo:
+    image: docker.io/library/mongo
+    container_name: mongo
+    hostname: mongo
+    ports:
+      - "27017:27017"
+    networks:
+      - scripts_microservices-network
+    volumes:
+      - mongo-data:/data/db
+
+  kafkaserver:
+    image: "docker.io/spotify/kafka"
+    container_name: kafka
+    hostname: kafkaserver
+    ports:
+      - "2181:2181"
+      - "9092:9092"
+    environment:
+      ADVERTISED_HOST: kafkaserver
+      ADVERTISED_PORT: 9092
+    networks:
+      - scripts_microservices-network
+
+  kafka_manager:
+    image: "docker.io/mzagar/kafka-manager-docker"
+    container_name: kafkamanager
+    hostname: kafkamanager
+    ports:
+      - "9000:9000"
+    environment:
+      ZK_HOSTS: "kafkaserver:2181"
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - kafkaserver
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:6.4.2
+    container_name: elasticsearch
+    hostname: elasticsearch
+    environment:
+      - cluster.name=docker-cluster
+      - bootstrap.memory_lock=true
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - discovery.type=single-node
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+    networks:
+      - scripts_microservices-network
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+
+  discovery-server:
+    image: springcloud/eureka:latest
+    container_name: discovery-server
+    hostname: discovery-server
+    ports:
+      - "8761:8761"
+    environment:
+      - EUREKA_INSTANCE_HOSTNAME=discovery-server
+      - EUREKA_CLIENT_REGISTER_WITH_EUREKA=false
+      - EUREKA_CLIENT_FETCH_REGISTRY=false
+      - EUREKA_SERVER_ENABLE_SELF_PRESERVATION=false
+      - EUREKA_SERVER_RESPONSE_CACHE_UPDATE_INTERVAL_MS=30000
+    networks:
+      - scripts_microservices-network
+      - microservices-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # Spring Boot Microservices
+  product-service:
+    build: ./product-service
+    image: springboot-product-service
+    container_name: springboot-product-service
+    hostname: product-service
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_DATA_MONGODB_HOST=mongo
+      - SPRING_DATA_MONGODB_PORT=27017
+      - SPRING_DATA_MONGODB_DATABASE=product-service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafkaserver:9092
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - mongo
+      - kafkaserver
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  pricing-service:
+    build: ./pricing-service
+    image: springboot-pricing-service
+    container_name: springboot-pricing-service
+    hostname: pricing-service
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafkaserver:9092
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_DATA_MONGODB_HOST=mongo
+      - SPRING_DATA_MONGODB_PORT=27017
+      - SPRING_DATA_MONGODB_DATABASE=pricing-service
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - kafkaserver
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  auth-service:
+    build: ./auth-service
+    image: springboot-auth-service
+    container_name: springboot-auth-service
+    hostname: auth-service
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_DATA_MONGODB_HOST=mongo
+      - SPRING_DATA_MONGODB_PORT=27017
+      - SPRING_DATA_MONGODB_DATABASE=auth-service
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  policy-service:
+    build: ./policy-service
+    image: springboot-policy-service
+    container_name: springboot-policy-service
+    hostname: policy-service
+    ports:
+      - "8084:8084"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      # FIXED: Changed from http://discovery-server:8761/eureka/ to proper format
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - EUREKA_INSTANCE_PREFER_IP_ADDRESS=false
+      - EUREKA_INSTANCE_HOSTNAME=policy-service
+      - SPRING_DATA_MONGODB_HOST=mongo
+      - SPRING_DATA_MONGODB_PORT=27017
+      - SPRING_DATA_MONGODB_DATABASE=policy-service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafkaserver:9092
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - mongo
+      - kafkaserver
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  payment-service:
+    build: ./payment-service
+    image: springboot-payment-service
+    container_name: springboot-payment-service
+    hostname: payment-service
+    ports:
+      - "8085:8085"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_DATA_MONGODB_HOST=mongo
+      - SPRING_DATA_MONGODB_PORT=27017
+      - SPRING_DATA_MONGODB_DATABASE=payment-service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafkaserver:9092
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - mongo
+      - kafkaserver
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  documents-service:
+    build: ./documents-service
+    image: springboot-documents-service
+    container_name: springboot-documents-service
+    hostname: documents-service
+    ports:
+      - "8086:8086"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_DATA_MONGODB_HOST=mongo
+      - SPRING_DATA_MONGODB_PORT=27017
+      - SPRING_DATA_MONGODB_DATABASE=documents-service
+      - JSREPORT_URL=http://jsreport:5488
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - mongo
+      - jsreport
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  chat-service:
+    build: ./chat-service
+    image: springboot-chat-service
+    container_name: springboot-chat-service
+    hostname: chat-service
+    ports:
+      - "8087:8087"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafkaserver:9092
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - kafkaserver
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  policy-search-service:
+    build: ./policy-search-service
+    image: springboot-policy-search-service
+    container_name: springboot-policy-search-service
+    hostname: policy-search-service
+    ports:
+      - "8088:8088"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_ELASTICSEARCH_URIS=http://elasticsearch:9200
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafkaserver:9092
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - elasticsearch
+      - kafkaserver
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  dashboard-service:
+    build: ./dashboard-service
+    image: springboot-dashboard-service
+    container_name: springboot-dashboard-service
+    hostname: dashboard-service
+    ports:
+      - "8089:8089"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - SPRING_ELASTICSEARCH_URIS=http://elasticsearch:9200
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafkaserver:9092
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - elasticsearch
+      - kafkaserver
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8089/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  agent-portal-gateway:
+    build: ./agent-portal-gateway
+    image: springboot-agent-portal-gateway
+    container_name: springboot-agent-portal-gateway
+    hostname: agent-portal-gateway
+    ports:
+      - "8070:8070"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-server:8761/eureka/
+      - PRODUCT_SERVICE_URL=http://product-service:8080
+      - PRICING_SERVICE_URL=http://pricing-service:8082
+      - AUTH_SERVICE_URL=http://auth-service:8083
+      - POLICY_SERVICE_URL=http://policy-service:8084
+      - PAYMENT_SERVICE_URL=http://payment-service:8085
+      - DOCUMENTS_SERVICE_URL=http://documents-service:8086
+      - CHAT_SERVICE_URL=http://chat-service:8087
+      - POLICY_SEARCH_SERVICE_URL=http://policy-search-service:8088
+      - DASHBOARD_SERVICE_URL=http://dashboard-service:8089
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=http://zipkin:9411/api/v2/spans
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - product-service
+      - pricing-service
+      - auth-service
+      - policy-service
+      - payment-service
+      - documents-service
+      - chat-service
+      - policy-search-service
+      - dashboard-service
+      - zipkin
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8070/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  web-vue:
+    build: ./web-vue
+    image: springboot-web-vue
+    container_name: springboot-web-vue
+    hostname: web-vue
+    ports:
+      - "8081:80"
+    environment:
+      - GATEWAY_URL=http://agent-portal-gateway:8070
+      - AUTH_URL=http://auth-service:8083
+    networks:
+      - scripts_microservices-network
+    depends_on:
+      - agent-portal-gateway
+
+networks:
+  microservices-network:
+    driver: bridge
+  scripts_microservices-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  elasticsearch-data:
+
+# Made with Bob
