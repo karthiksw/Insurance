@@ -1,32 +1,32 @@
-# The fork of "ASCLAB Micronaut PoC - LAB Insurance Sales Portal"
+# The fork of "ASCLAB SpringBoot PoC - LAB Insurance Sales Portal"
 
 ## The main difference with the upstream: this repository does not use Lombok and thus does not require any additional IDE plugins.
 
-This is an example of a very simplified insurance sales system made in a microservice architecture using Micronaut.
+This is an example of a very simplified insurance sales system made in a microservice architecture using SpringBoot.
 
-Comprehensive guide describing exactly the architecture, applied design patterns and technologies can be found on our blog in article **[Building Microservices with Micronaut](https://altkomsoftware.pl/en/blog/microservices-micronaut/)**.
+Comprehensive guide describing exactly the architecture, applied design patterns and technologies can be found on our blog in article **[Building Microservices with SpringBoot](https://altkomsoftware.pl/en/blog/microservices-SpringBoot/)**.
 
 **We encourage you to read, because in this README there is only a substitute for all information.**
 
 Other articles around microservices that could be interesting:
-- [Simplify Data Access Code With Micronaut Data](https://altkomsoftware.pl/en/blog/micronaut-data/)
-- [Micronaut with RabbitMQ integration](https://altkomsoftware.pl/en/blog/micronaut-rabbitmq/)
+- [Simplify Data Access Code With SpringBoot Data](https://altkomsoftware.pl/en/blog/SpringBoot-data/)
+- [SpringBoot with RabbitMQ integration](https://altkomsoftware.pl/en/blog/SpringBoot-rabbitmq/)
 - [CQRS and Event Sourcing Intro For Developers](https://altkomsoftware.pl/en/blog/cqrs-event-sourcing/)
 - [From monolith to microservices – to migrate or not to migrate?](https://altkomsoftware.pl/en/blog/monolith-microservices/)
 - [Event Storming — innovation in IT projects](https://altkomsoftware.pl/en/blog/event-storming/)
-- [\[SLIDES\] Building microservices with Micronaut - practical approach](https://docs.google.com/presentation/d/1WSp3S1zFTKxN1_9kli5J9xlTWrliVjIH8E-eNFb1ghM/edit?usp=sharing)
+- [\[SLIDES\] Building microservices with SpringBoot - practical approach](https://docs.google.com/presentation/d/1WSp3S1zFTKxN1_9kli5J9xlTWrliVjIH8E-eNFb1ghM/edit?usp=sharing)
 
 ## Architecture overview
 
 <p align="center">
-    <img alt="Micronaut Microservices Architecture" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/micronaut-microservices-architecture.png" />
+    <img alt="SpringBoot Microservices Architecture" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/SpringBoot-microservices-architecture.png" />
 </p>
 
 * **agent-portal-gateway** - Gateway pattern from EAA Catalog implementation. \
 The complexity of “business microservices” will be hidden by using Gateway pattern. This component is responsible for the proper redirection of requests to the appropriate services based on the configuration. The frontend application will only communicate with this component. This component show usage of non-blocking http declarative clients.
 
 * **payment-service** - main responsibilities: create Policy Account, show Policy Account list, register in payments from bank statement file. \
-This module is taking care of a managing policy accounts. Once the policy is created, an account is created in this service with expected money income.  Payment-service also has an implementation of a scheduled process where CSV file with payments is imported and payments are assigned to policy accounts. This component shows asynchronous communication between services using Kafka and ability to create background jobs using Micronaut. It also features accessing database using JPA.
+This module is taking care of a managing policy accounts. Once the policy is created, an account is created in this service with expected money income.  Payment-service also has an implementation of a scheduled process where CSV file with payments is imported and payments are assigned to policy accounts. This component shows asynchronous communication between services using Kafka and ability to create background jobs using SpringBoot. It also features accessing database using JPA.
 
 * **policy-service** - creates offers, converts offers to insurance policies. \
 In this service we demonstrated usage of CQRS pattern for better read/write operation isolation. This service demonstrates two ways of communication between services: synchronous REST based calls to `pricing-service` through HTTP Client to get the price, and asynchronous event based using Apache Kafka to publish information about newly created policies. In this service we also access RDBMS using JPA.
@@ -41,7 +41,7 @@ For each product a tariff should be defined. The tariff is a set of rules on the
 Information about products are stored in MongoDB. Each product has code, name, image, description, cover list and question list (affect the price defined by the tariff). This module shows usage of reactive Mongo client.
 
 * **auth-service** - JWT based authentication service, this services provides login functionality. \
-Based on login and password users get authenticated and JWT token with their privileges is created and returned. This services shows built-in Micronaut support for JWT based security.
+Based on login and password users get authenticated and JWT token with their privileges is created and returned. This services shows built-in SpringBoot support for JWT based security.
 
 * **documents-service** - Service build with kotlin. Responsible for generating pdf document when new policy event is received.
 
@@ -96,7 +96,7 @@ For Windows users, append below line ```C:\Windows\System32\drivers\etc\hosts```
 
 For frontend app running, you must add file ```.env.local``` based on ```.env-example``` .
 <p align="center">
-    <img alt="Zipkin" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/env.png" />
+    <img alt="Zipkin" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/env.png" />
 </p>
 
 ### Automated deployment
@@ -105,7 +105,7 @@ To run the whole system on local machine just type:
 ```
 docker-run.sh
 ```
-Make sure you've first built the microservices! Check [this](https://github.com/asc-lab/micronaut-microservices-poc#building).
+Make sure you've first built the microservices! Check [this](https://github.com/asc-lab/SpringBoot-microservices-poc#building).
 This script will provision required infrastructure and start all services.
 Setup is powered by docker-compose and configured via `docker-compose.yml` file.
 
@@ -138,11 +138,11 @@ kafka-create-cluster.sh
 #### Add POLICY template to JsReport
 
 <p align="center">
-    <img alt="Zipkin" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/jsreport-add-template.png" />
+    <img alt="Zipkin" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/jsreport-add-template.png" />
 </p>
 
 1. Click "+".
-2. Type name "POLICY" and content from file [policy.template](https://github.com/asc-lab/micronaut-microservices-poc/blob/master/documents-service/src/main/resources/policy.template).
+2. Type name "POLICY" and content from file [policy.template](https://github.com/asc-lab/SpringBoot-microservices-poc/blob/master/documents-service/src/main/resources/policy.template).
 3. Commit changes.
 
 #### Consul without our script
@@ -163,7 +163,7 @@ docker run -p 5488:5488 jsreport/jsreport
 
 ## Add new microservice
 
-Create new microservice with [Micronaut CLI](http://guides.micronaut.io/micronaut-cli/guide/index.html):
+Create new microservice with [SpringBoot CLI](http://guides.SpringBoot.io/SpringBoot-cli/guide/index.html):
 ```
 mn create-app pl.altkom.asc.lab.[SERVICE-NAME]-service -b maven
 ```
@@ -174,37 +174,37 @@ This command generate project in Java and Maven as build tool.
 
 ### Chat
 <p align="center">
-    <img alt="Chat" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/chat_v2.gif" />
+    <img alt="Chat" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/chat_v2.gif" />
 </p>
 
 ### Sales Dashboard
 <p align="center">
-    <img alt="Sales Dashboard" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/sales_dashboard.jpg" />
+    <img alt="Sales Dashboard" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/sales_dashboard.jpg" />
 </p>
 
 ### Tracing requests with Zipkin
 <p align="center">
-    <img alt="Zipkin" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/zipkin.png" />
+    <img alt="Zipkin" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/zipkin.png" />
 </p>
 
 ### Show topics on Kafka
 <p align="center">
-    <img alt="Kafka" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/kafka.png" />
+    <img alt="Kafka" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/kafka.png" />
 </p>
 
 ### Show registered services in Consul
 <p align="center">
-    <img alt="Consul" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/consul.png" />
+    <img alt="Consul" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/consul.png" />
 </p>
 
 ### Show document templates in JS Report
 <p align="center">
-    <img alt="JSReport" src="https://raw.githubusercontent.com/asc-lab/micronaut-microservices-poc/master/readme-images/jsreport.png" />
+    <img alt="JSReport" src="https://raw.githubusercontent.com/asc-lab/SpringBoot-microservices-poc/master/readme-images/jsreport.png" />
 </p>
 
 ## References
-* [Building microservices with Micronaut - comprehensive guide](https://altkomsoftware.pl/en/blog/microservices-micronaut/)
-* [Micronaut Docs](https://docs.micronaut.io/latest/guide/index.html)
-* [Micronaut Workshop](https://alvarosanchez.github.io/micronaut-workshop/)
-* [Building microservices with Micronaut (Part I)](https://mfarache.github.io/mfarache/Building-microservices-Micronoaut/)
-* [Building microservices with Micronaut (Part II)](https://mfarache.github.io/mfarache/Traceability-microservices-Micronoaut/)
+* [Building microservices with SpringBoot - comprehensive guide](https://altkomsoftware.pl/en/blog/microservices-SpringBoot/)
+* [SpringBoot Docs](https://docs.SpringBoot.io/latest/guide/index.html)
+* [SpringBoot Workshop](https://alvarosanchez.github.io/SpringBoot-workshop/)
+* [Building microservices with SpringBoot (Part I)](https://mfarache.github.io/mfarache/Building-microservices-Micronoaut/)
+* [Building microservices with SpringBoot (Part II)](https://mfarache.github.io/mfarache/Traceability-microservices-Micronoaut/)
